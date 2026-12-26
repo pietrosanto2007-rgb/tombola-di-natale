@@ -2,6 +2,9 @@
 /* Cartelle vere: lettura da foto, inserimento a mano, archivio che resta da un anno all'altro */
 
 let ARCH = {cartelle:{}};
+// foto, telecomando e archivio su disco esistono solo aprendo la tombola dal Mac
+const SUL_MAC = ["localhost", "127.0.0.1"].includes(location.hostname);
+if (!SUL_MAC) ["daFoto", "bTelefono", "bTelefono2"].forEach(id => document.getElementById(id).hidden = true);
 const INTESTA = {"X-Tombola":"1"};
 async function caricaArchivio() {
   let locale = null;
@@ -87,7 +90,7 @@ $("eSalva").onclick = async () => {
   if (nome) aggiungiAllaPartita(num, nome);
   else S.cartelle.filter(c => c.id === "L" + num).forEach(c => c.griglia = g);
   salva(); disegnaSetup();
-  if (!await salvaArchivio()) alert("Salvata solo nel browser: aprite la tombola con «Avvia Tombola» per conservarla sul Mac.");
+  if (!await salvaArchivio() && SUL_MAC) alert("Salvata solo nel browser: aprite la tombola con «Avvia Tombola» per conservarla sul Mac.");
   prossimaInCoda();
 };
 $("eSalta").onclick = prossimaInCoda;

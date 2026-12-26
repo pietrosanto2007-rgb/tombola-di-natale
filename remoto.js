@@ -1,6 +1,6 @@
 "use strict";
 /* Collegamento con il telecomando sul telefono (passa dal server sul Mac) */
-if (location.protocol.startsWith("http")) {
+if (SUL_MAC) {
   const pausaBreve = ms => new Promise(r => setTimeout(r, ms));
 
   const inviaStato = () => {

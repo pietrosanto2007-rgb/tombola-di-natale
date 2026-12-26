@@ -2,6 +2,12 @@
 
 Tombola digitale da proiettare in TV, con banditore vocale, smorfia, telecomando sul telefono e montepremi (1 € a cartella).
 
+## Versione web
+
+https://pietrosanto2007-rgb.github.io/tombola-di-natale/
+
+Funziona in qualsiasi browser; le cartelle si inseriscono a mano e restano salvate in quel browser. Lettura da foto e telecomando richiedono la versione sul Mac.
+
 ## Come si avvia (macOS)
 
 Doppio clic su **Avvia Tombola.command**: si apre in Chrome su `http://localhost:8777`.
