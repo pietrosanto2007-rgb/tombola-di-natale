@@ -26,7 +26,7 @@ button:disabled{opacity:.4}
 <div class="due"><button data-c="ripeti">🔁 Ripeti</button><button id="play" data-c="pausa">⏸ Pausa</button></div>
 <div class="due"><button id="modo" data-c="modo">🤖 Automatico</button><button id="vinto" data-c="vinto">🏆 Ho vinto!</button></div>
 <button id="finisci" data-c="finisci">🏁 Finisci e mostra il riepilogo</button>
-<script src="librerie.js?v=2"></script>
+<script src="collegamento.js?v=3"></script>
 <script>
 const $ = id => document.getElementById(id);
 const k = new URLSearchParams(location.search).get("k") || "";
@@ -46,28 +46,19 @@ function disegna() {
 const stanza = new URLSearchParams(location.hash.slice(1)).get("r");
 let invia;
 if (stanza) {
-  // versione online: collegamento diretto con la pagina della tombola
-  let peer, conn, ultimo = 0, tentativo = 0;
-  const collega = () => {
-    tentativo = Date.now();
-    conn?.close();
-    conn = peer.connect(stanza, {reliable:true});
-    conn.on("data", d => { ultimo = Date.now(); st = {...d, collegato:true}; disegna(); });
-  };
-  const avvia = () => {
-    peer?.destroy(); conn = null;
-    peer = new Peer();
-    peer.on("open", collega);
-    peer.on("error", () => {});
-  };
+  // versione online: i messaggi passano da un server, va bene qualsiasi connessione
+  let canale = null, ultimo = 0, sessione = "";
+  const ciao = () => canale?.manda({c:"ciao"}).catch(() => {});
+  creaCanale(stanza, "telefono", m => {
+    ultimo = Date.now(); sessione = m.sessione; st = {...m.s, collegato:true}; disegna();
+  }).then(c => { canale = c; });
   setInterval(() => {
-    if (!peer || Date.now() - ultimo < 3000) return;
-    st = {}; disegna();
-    if (Date.now() - tentativo < 5000) return;
-    if (peer.open) collega(); else { tentativo = Date.now(); avvia(); }
-  }, 1000);
-  caricaScript(LIB_PEER).then(avvia, () => $("info").textContent = "Serve Internet: ricaricate la pagina");
-  invia = async c => { if (!conn?.open) throw 0; conn.send({c}); };
+    if (Date.now() - ultimo < 2500) return;
+    if (st.collegato && Date.now() - ultimo > 5000) { st = {}; disegna(); }
+    ciao();
+  }, 700);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) ciao(); });
+  invia = c => canale.manda({c, sessione});
 } else {
   const aggiorna = async () => {
     try {

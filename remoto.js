@@ -49,33 +49,27 @@ if (SUL_MAC) {
     mostraQr("/api/qr?" + Date.now(), url, "Telefono sullo stesso Wi-Fi del Mac: inquadrate il codice con la fotocamera.");
   };
 } else {
-  // codice segreto della "stanza": chi non ha il QR non può comandare la partita
+  // segreto contenuto nel QR: chi non ce l'ha non può comandare la partita
   let stanza = localStorage.getItem("tombola-stanza");
   const nuovaStanza = !stanza;
-  if (nuovaStanza) stanza = "tombola-" + Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join("");
-  let peer = null, telefoni = [], pronto = null;
-
-  const collega = () => pronto ||= (async () => {
-    await Promise.all([caricaScript(LIB_PEER), caricaScript(LIB_QR)]);
-    localStorage.setItem("tombola-stanza", stanza);
-    peer = new Peer(stanza);
-    peer.on("connection", conn => {
-      conn.on("open", () => { telefoni.push(conn); chiudi("qrFin"); });
-      conn.on("data", d => { if (typeof d?.c === "string") esegui(d.c); });
-      conn.on("close", () => telefoni = telefoni.filter(t => t !== conn));
-    });
-    peer.on("disconnected", () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 2000));
-    // dopo un ricaricamento il codice può risultare ancora occupato per qualche secondo: riprova
-    peer.on("error", e => { if (e.type === "unavailable-id" || peer.destroyed) { pronto = null; setTimeout(collega, 4000); } });
-  })().catch(e => { pronto = null; throw e; });
-
-  setInterval(() => { const s = statoGioco(); telefoni.forEach(t => t.open && t.send(s)); }, 600);
+  if (nuovaStanza) stanza = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join("");
+  const sessione = Math.random().toString(36).slice(2);   // scarta i comandi di partite precedenti
+  let canale = null;
+  const invia = () => canale?.then(c => c.manda({s:statoGioco(), sessione})).catch(() => {});
+  const collega = () => canale ||= (localStorage.setItem("tombola-stanza", stanza), creaCanale(stanza, "tv", m => {
+    if (m.c === "ciao") chiudi("qrFin");
+    else if (m.sessione === sessione) esegui(m.c);
+    else return;
+    invia(); setTimeout(invia, 250);   // risposta immediata, anche se la scheda è in secondo piano
+  }));
+  setInterval(invia, 1000);
 
   $("bTelefono").onclick = $("bTelefono2").onclick = async () => {
-    try { await collega(); } catch { return alert("Non riesco a preparare il telecomando: controllate la connessione a Internet."); }
+    collega();
+    try { await caricaScript(LIB_QR); } catch { return alert("Non riesco a preparare il telecomando: controllate la connessione a Internet."); }
     const url = new URL("telecomando.html#r=" + stanza, location.href).href;
     const q = qrcode(0, "M"); q.addData(url); q.make();
     mostraQr(q.createDataURL(10, 30), url, "Inquadrate il codice con la fotocamera del telefono (serve Internet).");
   };
-  if (!nuovaStanza) collega().catch(() => {});
+  if (!nuovaStanza) collega();
 }

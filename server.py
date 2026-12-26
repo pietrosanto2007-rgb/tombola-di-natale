@@ -94,8 +94,8 @@ class Gestore(SimpleHTTPRequestHandler):
         # dalla rete di casa si vede solo il telecomando
         if via == "/t":
             return self.manda("text/html; charset=utf-8", (QUI / "telecomando.html").read_bytes())
-        if via == "/librerie.js":
-            return self.manda("text/javascript; charset=utf-8", (QUI / "librerie.js").read_bytes())
+        if via == "/collegamento.js":
+            return self.manda("text/javascript; charset=utf-8", (QUI / "collegamento.js").read_bytes())
         if via == "/api/telefono/stato":
             if not self.telefono():
                 return self.rispondi(403, {})
