@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Telecomando Tombola</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;font-family:-apple-system,system-ui,sans-serif;color:#fff6e0;background:radial-gradient(ellipse at top,#24508f,#07142b 60%);display:flex;flex-direction:column;gap:12px;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+header{text-align:center}
+#num{font-size:84px;font-weight:900;color:#f5c542;line-height:1.05}
+#smorfia{font-size:20px;font-weight:700;min-height:1.3em}
+#info{font-size:14px;opacity:.75;min-height:1.3em}
+button{font:inherit;font-weight:800;color:#fff6e0;border:2px solid rgba(255,246,224,.3);border-radius:22px;background:rgba(255,255,255,.1);font-size:20px;min-height:68px;touch-action:manipulation}
+button:active{transform:scale(.96);filter:brightness(1.3)}
+button:disabled{opacity:.4}
+#avanti{flex:1;min-height:150px;font-size:32px;background:linear-gradient(#e0334d,#8f0d22);border-color:#f5c542}
+.due{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#finisci{min-height:52px;font-size:16px}
+</style>
+</head>
+<body>
+<header><div id="num">🎄</div><div id="smorfia"></div><div id="info">Mi collego…</div></header>
+<button id="avanti" data-c="avanti">🎱 NUOVO NUMERO</button>
+<div class="due"><button data-c="ripeti">🔁 Ripeti</button><button id="play" data-c="pausa">⏸ Pausa</button></div>
+<div class="due"><button id="modo" data-c="modo">🤖 Automatico</button><button id="vinto" data-c="vinto">🏆 Ho vinto!</button></div>
+<button id="finisci" data-c="finisci">🏁 Finisci e mostra il riepilogo</button>
+<script>
+const $ = id => document.getElementById(id);
+const k = new URLSearchParams(location.search).get("k") || "";
+let st = {};
+function disegna() {
+  const gioco = st.collegato && st.inGioco;
+  $("num").textContent = gioco && st.numero ? st.numero : "🎄";
+  $("smorfia").textContent = gioco && st.numero ? st.smorfia : "";
+  $("info").textContent = !st.collegato ? "La tombola sul Mac non risponde" : !st.inGioco ? "Premete «Inizia la tombola» sul Mac" :
+    `${st.estratti}/90 · ${st.occupato ? "sto leggendo…" : st.auto ? (st.manuale ? "a richiesta" : "va da sola") : "in pausa"}`;
+  document.querySelectorAll("button").forEach(b => b.disabled = !gioco);
+  $("avanti").disabled = !gioco || st.occupato;
+  $("play").textContent = st.auto ? "⏸ Pausa" : "▶ Continua";
+  $("modo").textContent = st.manuale ? "✋ A richiesta" : "🤖 Automatico";
+  $("vinto").disabled = !gioco || st.zitta;
+}
+async function aggiorna() {
+  try {
+    const r = await fetch("/api/telefono/stato?k=" + encodeURIComponent(k), {cache:"no-store"});
+    if (r.status === 403) { $("info").textContent = "Codice sbagliato: inquadrate di nuovo il QR"; return setTimeout(aggiorna, 5000); }
+    st = await r.json();
+  } catch { st = {}; }
+  disegna();
+  setTimeout(aggiorna, 700);
+}
+document.querySelectorAll("button").forEach(b => b.onclick = async () => {
+  let c = b.dataset.c;
+  if (c === "finisci" && !confirm("Chiudo la partita e mostro il riepilogo sulla TV?")) return;
+  if (c === "pausa" && !st.auto) c = "continua";
+  navigator.vibrate?.(30);
+  try { await fetch(`/api/telefono/comando?k=${encodeURIComponent(k)}&c=${c}`, {method:"POST"}); }
+  catch { $("info").textContent = "Comando non inviato: controllate il Wi-Fi"; }
+});
+disegna(); aggiorna();
+</script>
+</body>
+</html>

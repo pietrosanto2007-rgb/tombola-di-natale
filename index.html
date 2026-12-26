@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Tombola di Natale</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="neve"></canvas>
+<canvas id="fuochi"></canvas>
+<div id="ghirlanda"></div>
+<div id="slitta">🦌🦌🦌🛷🎅</div>
+
+<main id="setup" class="schermata attiva">
+  <h1>🎄 La Tombola di Natale 🎄</h1>
+  <div class="colonne">
+    <section class="box">
+      <h2>1. Chi gioca?</h2>
+      <form id="formGiocatore">
+        <input id="nome" placeholder="Nome" maxlength="18" autocomplete="off" required>
+        <input id="quante" type="number" min="1" max="60" value="3" aria-label="Numero cartelle" required>
+        <button class="btn oro">Aggiungi</button>
+      </form>
+      <h3>Le vostre cartelle vere</h3>
+      <div class="riga">
+        <button class="btn oro" id="daFoto">📷 Da foto</button>
+        <button class="btn" id="aMano">✍️ A mano</button>
+        <button class="btn" id="mie">📚 Le mie cartelle</button>
+        <input type="file" id="fileFoto" accept="image/*,.heic" hidden>
+      </div>
+      <ul id="giocatori"></ul>
+      <div class="riga">
+        <button class="btn" id="stampa">🖨️ Stampa le cartelle</button>
+        <button class="btn" id="mostra">👀 Mostra cartelle</button>
+      </div>
+    </section>
+    <section class="box">
+      <h2>2. Montepremi (1 € a cartella)</h2>
+      <div class="incasso"><span id="nCartelle">0</span> cartelle = <b id="totale">0 €</b></div>
+      <table id="premiSetup"></table>
+      <p id="avvisoPerc" class="avviso"></p>
+      <label class="check"><input type="checkbox" id="tombolino"> Aggiungi il Tombolino (seconda tombola)</label>
+    </section>
+    <section class="box">
+      <h2>3. Come si gioca?</h2>
+      <label class="campo">Cartelle
+        <select id="modo">
+          <option value="app">Registrate qui (foto, a mano o stampate)</option>
+          <option value="carta">Non registrate: chiamate voi le vincite</option>
+        </select>
+      </label>
+      <label class="campo">Vincite (cartelle registrate)
+        <select id="annuncio">
+          <option value="fine">Zitta: le dice solo nel riepilogo finale</option>
+          <option value="subito">Le annuncia subito</option>
+        </select>
+      </label>
+      <label class="campo">Pausa tra un numero e l'altro: <b id="vIntervallo"></b>
+        <input type="range" id="intervallo" min="2" max="20">
+      </label>
+      <label class="campo">Controllo "Ci siete ancora?"
+        <select id="presenza">
+          <option value="0">Mai</option>
+          <option value="10">Ogni 10 numeri</option>
+          <option value="15">Ogni 15 numeri</option>
+          <option value="25">Ogni 25 numeri</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="manuale"> Numeri solo a richiesta (telefono o tasto →)</label>
+      <button class="btn" id="bTelefono">📱 Telecomando sul telefono</button>
+      <label class="check"><input type="checkbox" id="fuoco"> Pausa se si usa un'altra finestra</label>
+      <label class="check"><input type="checkbox" id="microfono"> 🎤 Comandi vocali ("stop", "continua", "ambo"…)</label>
+      <label class="check"><input type="checkbox" id="effetti"> Effetti sonori e campanelle</label>
+      <button class="btn" id="provaVoce">🔊 Prova la voce</button>
+    </section>
+  </div>
+  <div class="riga centro">
+    <button class="btn gigante" id="inizia">▶ INIZIA LA TOMBOLA</button>
+    <button class="btn" id="riprendiPartita" hidden>↩ Riprendi la partita interrotta</button>
+    <button class="btn" id="vediRecap" hidden>📜 Ultimo riepilogo</button>
+  </div>
+</main>
+
+<main id="gioco" class="schermata">
+  <header>
+    <h1>🎄 Tombola</h1>
+    <div id="premi"></div>
+    <div class="monte">Montepremi<b id="monte">0 €</b></div>
+  </header>
+  <div class="campo-gioco">
+    <section class="palco">
+      <div class="urna"><canvas id="bussolotto" width="520" height="520"></canvas><div id="pallina"><span id="numero">🎄</span></div></div>
+      <div id="smorfia"></div>
+      <div id="frase"></div>
+      <div id="ultimi"></div>
+    </section>
+    <section class="tabellone-wrap">
+      <div id="tabellone"></div>
+      <div id="vicini"></div>
+    </section>
+  </div>
+  <div id="attesa"><div></div></div>
+  <nav id="comandi">
+    <button class="btn oro" id="bPlay">▶ Play</button>
+    <button class="btn" id="bAvanti">⏭ Prossimo</button>
+    <button class="btn" id="bRipeti">🔁 Ripeti</button>
+    <button class="btn rosso" id="bVinto">🏆 Ho vinto!</button>
+    <button class="btn" id="bAnnulla">↶ Annulla vincita</button>
+    <button class="btn" id="bSchermo">⛶ Schermo intero</button>
+    <button class="btn" id="bRecap">🏁 Finisci e vedi il riepilogo</button>
+    <button class="btn" id="bTelefono2">📱</button>
+    <button class="btn" id="bMenu">⚙ Menu</button>
+    <span id="stato"></span>
+  </nav>
+</main>
+
+<div id="pausa" class="velo">
+  <div class="cartello">
+    <div class="emoji" id="pausaEmoji">⏸️</div>
+    <h2 id="pausaTitolo">In pausa</h2>
+    <p id="pausaTesto"></p>
+    <button class="btn gigante" id="bContinua">▶ Continua</button>
+    <p class="piccolo">oppure premi la BARRA SPAZIATRICE</p>
+  </div>
+</div>
+<div id="vittoria" class="velo">
+  <div class="cartello largo">
+    <h2 id="vTitolo"></h2>
+    <div id="vCorpo"></div>
+    <button class="btn gigante" id="bOk">Continua</button>
+  </div>
+</div>
+<div id="verifica" class="velo">
+  <div class="cartello largo">
+    <h2>Controlliamo!</h2>
+    <label class="campo">Chi ha vinto? <select id="chi"></select></label>
+    <p id="chiedi"></p>
+    <input id="numeriVinti" placeholder="es. 5 23" inputmode="numeric" autocomplete="off">
+    <p class="avviso" id="esito"></p>
+    <div class="riga centro">
+      <button class="btn gigante" id="bVerifica">✔ Verifica</button>
+      <button class="btn" id="bChiudi">Annulla</button>
+    </div>
+  </div>
+</div>
+<div id="anteprima" class="velo">
+  <div class="cartello enorme">
+    <div class="riga centro"><button class="btn oro" id="bStampa2">🖨️ Stampa</button><button class="btn" id="bChiudiAnt">Chiudi</button></div>
+    <div id="listaCartelle"></div>
+  </div>
+</div>
+<div id="stampaArea"></div>
+<div id="qrFin" class="velo">
+  <div class="cartello">
+    <h2>Telecomando</h2>
+    <p>Telefono sullo stesso Wi-Fi del Mac: inquadrate il codice con la fotocamera.</p>
+    <img id="qr" alt="Codice QR del telecomando">
+    <p class="piccolo" id="qrUrl"></p>
+    <button class="btn" id="qrChiudi">Chiudi</button>
+  </div>
+</div>
+
+<div id="fotoFin" class="velo">
+  <div class="cartello largo">
+    <h2>La foto</h2>
+    <p>Trascinate un riquadro attorno a <b>una</b> cartella, poi «Leggi». Senza riquadro leggo tutta la foto.</p>
+    <canvas id="tela"></canvas>
+    <p class="avviso" id="fStato"></p>
+    <div class="riga centro"><button class="btn oro" id="fLeggi">🔎 Leggi i numeri</button><button class="btn" id="fChiudi">Chiudi</button></div>
+  </div>
+</div>
+<div id="editor" class="velo">
+  <div class="cartello largo">
+    <h2>Cartella</h2>
+    <p class="piccolo" id="eNota"></p>
+    <div class="riga centro">
+      <input id="eNum" type="number" min="1" placeholder="N. cartella" aria-label="Numero cartella">
+      <input id="eNome" list="nomi" placeholder="Di chi è?" maxlength="18" autocomplete="off" aria-label="Proprietario">
+      <datalist id="nomi"></datalist>
+    </div>
+    <input id="eR0" class="rigaNum" placeholder="Riga 1: es. 4 25 41 59 71" inputmode="numeric" autocomplete="off" aria-label="Riga 1">
+    <input id="eR1" class="rigaNum" placeholder="Riga 2: cinque numeri" inputmode="numeric" autocomplete="off" aria-label="Riga 2">
+    <input id="eR2" class="rigaNum" placeholder="Riga 3: cinque numeri" inputmode="numeric" autocomplete="off" aria-label="Riga 3">
+    <div id="eGriglia"></div>
+    <p class="avviso" id="eErrori"></p>
+    <div class="riga centro"><button class="btn gigante" id="eSalva">💾 Salva</button><button class="btn" id="eSalta">Salta / Chiudi</button></div>
+    <p class="piccolo">Senza nome la cartella va solo in archivio, non in gioco.</p>
+  </div>
+</div>
+<div id="archivio" class="velo">
+  <div class="cartello enorme">
+    <h2>Le mie cartelle</h2>
+    <input id="cerca" placeholder="Cerca numero o nome" aria-label="Cerca">
+    <div id="listaArchivio"></div>
+    <button class="btn" id="archivioChiudi">Chiudi</button>
+  </div>
+</div>
+
+<script src="frasi.js"></script>
+<script src="app.js"></script>
+<script src="carte.js"></script>
+<script src="remoto.js"></script>
+</body>
+</html>
