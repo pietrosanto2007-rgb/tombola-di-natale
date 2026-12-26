@@ -67,7 +67,7 @@ if (SUL_MAC) {
   $("bTelefono").onclick = $("bTelefono2").onclick = async () => {
     collega();
     try { await caricaScript(LIB_QR); } catch { return alert("Non riesco a preparare il telecomando: controllate la connessione a Internet."); }
-    const url = new URL("telecomando.html#r=" + stanza, location.href).href;
+    const url = new URL("telecomando.html?v=4#r=" + stanza, location.href).href;
     const q = qrcode(0, "M"); q.addData(url); q.make();
     mostraQr(q.createDataURL(10, 30), url, "Inquadrate il codice con la fotocamera del telefono (serve Internet).");
   };
