@@ -4,12 +4,12 @@
 let ARCH = {cartelle:{}};
 // foto, telecomando e archivio su disco esistono solo aprendo la tombola dal Mac
 const SUL_MAC = ["localhost", "127.0.0.1"].includes(location.hostname);
-if (!SUL_MAC) ["daFoto", "bTelefono", "bTelefono2"].forEach(id => document.getElementById(id).hidden = true);
+if (!SUL_MAC) document.getElementById("daFoto").hidden = true;
 const INTESTA = {"X-Tombola":"1"};
 async function caricaArchivio() {
   let locale = null;
   try { locale = JSON.parse(localStorage.getItem("tombola-archivio")); } catch {}
-  try {
+  if (SUL_MAC) try {
     const r = await fetch("/api/archivio", {headers:INTESTA});
     if (r.ok) { const d = await r.json(); if (d.cartelle) locale = d; }
   } catch {}
@@ -17,6 +17,7 @@ async function caricaArchivio() {
 }
 async function salvaArchivio() {
   try { localStorage.setItem("tombola-archivio", JSON.stringify(ARCH)); } catch {}
+  if (!SUL_MAC) return false;
   try { const r = await fetch("/api/archivio", {method:"POST", headers:INTESTA, body:JSON.stringify(ARCH)}); return r.ok; } catch { return false; }
 }
 

@@ -26,6 +26,7 @@ button:disabled{opacity:.4}
 <div class="due"><button data-c="ripeti">🔁 Ripeti</button><button id="play" data-c="pausa">⏸ Pausa</button></div>
 <div class="due"><button id="modo" data-c="modo">🤖 Automatico</button><button id="vinto" data-c="vinto">🏆 Ho vinto!</button></div>
 <button id="finisci" data-c="finisci">🏁 Finisci e mostra il riepilogo</button>
+<script src="librerie.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const k = new URLSearchParams(location.search).get("k") || "";
@@ -34,7 +35,7 @@ function disegna() {
   const gioco = st.collegato && st.inGioco;
   $("num").textContent = gioco && st.numero ? st.numero : "🎄";
   $("smorfia").textContent = gioco && st.numero ? st.smorfia : "";
-  $("info").textContent = !st.collegato ? "La tombola sul Mac non risponde" : !st.inGioco ? "Premete «Inizia la tombola» sul Mac" :
+  $("info").textContent = !st.collegato ? "Cerco la tombola…" : !st.inGioco ? "Premete «Inizia la tombola» sul Mac" :
     `${st.estratti}/90 · ${st.occupato ? "sto leggendo…" : st.auto ? (st.manuale ? "a richiesta" : "va da sola") : "in pausa"}`;
   document.querySelectorAll("button").forEach(b => b.disabled = !gioco);
   $("avanti").disabled = !gioco || st.occupato;
@@ -42,24 +43,53 @@ function disegna() {
   $("modo").textContent = st.manuale ? "✋ A richiesta" : "🤖 Automatico";
   $("vinto").disabled = !gioco || st.zitta;
 }
-async function aggiorna() {
-  try {
-    const r = await fetch("/api/telefono/stato?k=" + encodeURIComponent(k), {cache:"no-store"});
-    if (r.status === 403) { $("info").textContent = "Codice sbagliato: inquadrate di nuovo il QR"; return setTimeout(aggiorna, 5000); }
-    st = await r.json();
-  } catch { st = {}; }
-  disegna();
-  setTimeout(aggiorna, 700);
+const stanza = new URLSearchParams(location.hash.slice(1)).get("r");
+let invia;
+if (stanza) {
+  // versione online: collegamento diretto con la pagina della tombola
+  let peer, conn, ultimo = 0, tentativo = 0;
+  const collega = () => {
+    tentativo = Date.now();
+    conn?.close();
+    conn = peer.connect(stanza, {reliable:true});
+    conn.on("data", d => { ultimo = Date.now(); st = {...d, collegato:true}; disegna(); });
+  };
+  const avvia = () => {
+    peer?.destroy(); conn = null;
+    peer = new Peer();
+    peer.on("open", collega);
+    peer.on("error", () => {});
+  };
+  setInterval(() => {
+    if (!peer || Date.now() - ultimo < 3000) return;
+    st = {}; disegna();
+    if (Date.now() - tentativo < 5000) return;
+    if (peer.open) collega(); else { tentativo = Date.now(); avvia(); }
+  }, 1000);
+  caricaScript(LIB_PEER).then(avvia, () => $("info").textContent = "Serve Internet: ricaricate la pagina");
+  invia = async c => { if (!conn?.open) throw 0; conn.send({c}); };
+} else {
+  const aggiorna = async () => {
+    try {
+      const r = await fetch("/api/telefono/stato?k=" + encodeURIComponent(k), {cache:"no-store"});
+      if (r.status === 403) { $("info").textContent = "Codice sbagliato: inquadrate di nuovo il QR"; return setTimeout(aggiorna, 5000); }
+      st = await r.json();
+    } catch { st = {}; }
+    disegna();
+    setTimeout(aggiorna, 700);
+  };
+  aggiorna();
+  invia = c => fetch(`/api/telefono/comando?k=${encodeURIComponent(k)}&c=${c}`, {method:"POST"});
 }
 document.querySelectorAll("button").forEach(b => b.onclick = async () => {
   let c = b.dataset.c;
   if (c === "finisci" && !confirm("Chiudo la partita e mostro il riepilogo sulla TV?")) return;
   if (c === "pausa" && !st.auto) c = "continua";
   navigator.vibrate?.(30);
-  try { await fetch(`/api/telefono/comando?k=${encodeURIComponent(k)}&c=${c}`, {method:"POST"}); }
-  catch { $("info").textContent = "Comando non inviato: controllate il Wi-Fi"; }
+  try { await invia(c); }
+  catch { $("info").textContent = "Comando non inviato: controllate la connessione"; }
 });
-disegna(); aggiorna();
+disegna();
 </script>
 </body>
 </html>

@@ -6,7 +6,7 @@ Tombola digitale da proiettare in TV, con banditore vocale, smorfia, telecomando
 
 https://pietrosanto2007-rgb.github.io/tombola-di-natale/
 
-Funziona in qualsiasi browser; le cartelle si inseriscono a mano e restano salvate in quel browser. Lettura da foto e telecomando richiedono la versione sul Mac.
+Funziona in qualsiasi browser; le cartelle si inseriscono a mano e restano salvate in quel browser. Il telecomando funziona anche online (serve Internet); la lettura da foto richiede la versione sul Mac.
 
 ## Come si avvia (macOS)
 
